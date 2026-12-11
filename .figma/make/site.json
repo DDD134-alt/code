@@ -1,0 +1,15 @@
+{
+  "title": "HEALTH•CARE",
+  "language": "ko",
+  "icons": {
+    "icon": "healthcare-mark.png"
+  },
+  "description": "기업 임직원 건강검진과 사후관리를 한곳에서 운영하고, 역할별로 기업·직원·건강정보를 안전하게 관리하는 B2B 헬스케어 플랫폼입니다.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
