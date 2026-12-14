@@ -2866,14 +2866,8 @@ function AppShell({
         <nav>
           {visibleMenu.map((m) => {
             const links =
-              role === "company"
-                ? m.id === "employees"
-                  ? employeeLinks
-                  : m.id === "exam-overview"
-                    ? examLinks
-                    : m.id === "permissions"
-                      ? permissionLinks
-                      : undefined
+              role === "company" && m.id === "exam-overview"
+                ? examLinks
                 : undefined;
             const active =
               page === m.id ||
