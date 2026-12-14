@@ -2690,3 +2690,63 @@ main.expanded .company-page-links {
     text-align: left;
   }
 }
+
+/* 임직원 건강검진 결과지 제출 영역 */
+.report-submission-panel {
+  max-width: 1000px;
+  margin: 0 0 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.report-submission-file,
+.report-submission-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.report-submission-file > svg {
+  color: #d94d4d;
+  flex: 0 0 auto;
+}
+.report-submission-file > div {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.report-submission-file b {
+  color: var(--navy);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.report-submission-file span,
+.report-status-help {
+  color: #7b8697;
+  font-size: 10px;
+}
+.report-submission-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.report-reject-reason {
+  flex: 1 0 100%;
+  margin: 0 0 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 11px;
+}
+.report-upload-zone {
+  gap: 5px;
+  margin-top: 14px;
+  padding: 18px;
+  box-sizing: border-box;
+}
+.report-upload-zone button {
+  margin-top: 8px;
+}

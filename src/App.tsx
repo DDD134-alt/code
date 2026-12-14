@@ -200,6 +200,25 @@ const iconPaths: Record<string, React.ReactNode> = {
       <path d="M8 10V7a4 4 0 0 1 8 0v3" />
     </>
   ),
+  "file-pdf": (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6M7 16h2a1.5 1.5 0 0 0 0-3H7v5m5-5v5h1a2.5 2.5 0 0 0 0-5zm5 5v-5h3" />
+    </>
+  ),
+  "file-pen-line": (
+    <>
+      <path d="M12 20H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v4" />
+      <path d="M14 2v6h6m-7 10 5-5 3 3-5 5-4 1z" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  trash: <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />,
 };
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
@@ -1677,7 +1696,32 @@ function AIReview({ toast }: { toast: (s: string) => void }) {
   );
 }
 
-function NoticesPage({ employee = false }: { employee?: boolean }) {
+type HealthSubmission = {
+  name: string;
+  department: string;
+  file: string;
+  date: string;
+  status: string;
+  fileUrl?: string;
+  rejectReason?: string;
+};
+
+type EmployeeReport = {
+  file: string;
+  fileUrl: string;
+  status: "작성 중" | "검토 대기" | "반려" | "승인 완료";
+  rejectReason?: string;
+};
+
+function NoticesPage({
+  employee = false,
+  submissions,
+  onUpdateSubmission,
+}: {
+  employee?: boolean;
+  submissions: HealthSubmission[];
+  onUpdateSubmission: (index: number, status: string, reason?: string) => void;
+}) {
   const [selected, setSelected] = useState(0);
   const [activeTab, setActiveTab] = useState<"notices" | "submissions">(
     "notices",
@@ -1686,36 +1730,6 @@ function NoticesPage({ employee = false }: { employee?: boolean }) {
     null,
   );
   const [rejectReason, setRejectReason] = useState("");
-  const [submissions, setSubmissions] = useState([
-    {
-      name: "김민준",
-      department: "플랫폼개발팀",
-      file: "건강검진_결과지.pdf",
-      date: "2025.05.22",
-      status: "검토 대기",
-    },
-    {
-      name: "박지훈",
-      department: "서비스기획팀",
-      file: "2025_검진결과.pdf",
-      date: "2025.05.21",
-      status: "검토 대기",
-    },
-    {
-      name: "정수빈",
-      department: "영업1팀",
-      file: "건강검진결과.pdf",
-      date: "2025.05.20",
-      status: "승인 완료",
-    },
-    {
-      name: "오지은",
-      department: "브랜드팀",
-      file: "검진결과지.pdf",
-      date: "2025.05.19",
-      status: "반려",
-    },
-  ]);
   const notices = [
     {
       title: "혈압 관리를 위한 건강 안내",
@@ -1792,10 +1806,10 @@ function NoticesPage({ employee = false }: { employee?: boolean }) {
     selectedSubmission === null ? null : submissions[selectedSubmission];
   const updateSubmission = (status: string) => {
     if (selectedSubmission === null) return;
-    setSubmissions((current) =>
-      current.map((item, index) =>
-        index === selectedSubmission ? { ...item, status } : item,
-      ),
+    onUpdateSubmission(
+      selectedSubmission,
+      status,
+      status === "반려" ? rejectReason : undefined,
     );
     setSelectedSubmission(null);
     setRejectReason("");
@@ -2022,7 +2036,15 @@ function NoticesPage({ employee = false }: { employee?: boolean }) {
               <button
                 className="secondary"
                 onClick={() =>
-                  window.alert("실제 PDF 파일 연결은 다음 단계에서 구현합니다.")
+                  selectedFile.fileUrl
+                    ? window.open(
+                        selectedFile.fileUrl,
+                        "_blank",
+                        "noopener,noreferrer",
+                      )
+                    : window.alert(
+                        "이 예시 데이터에는 실제 PDF 파일이 연결되어 있지 않습니다.",
+                      )
                 }
               >
                 파일 확인
@@ -2088,15 +2110,134 @@ function NoticesPage({ employee = false }: { employee?: boolean }) {
   );
 }
 
-function HealthHistory({ openModal }: { openModal: (type: string) => void }) {
+function HealthHistory({
+  employeeReport,
+  onSaveDraft,
+  onSubmitReport,
+  onDeleteDraft,
+}: {
+  employeeReport: EmployeeReport | null;
+  onSaveDraft: (report: EmployeeReport) => void;
+  onSubmitReport: () => void;
+  onDeleteDraft: () => void;
+}) {
   const [year, setYear] = useState("2025");
+  const [showUpload, setShowUpload] = useState(false);
+  const [selectedPdf, setSelectedPdf] = useState<File | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const canEdit =
+    !employeeReport ||
+    employeeReport.status === "작성 중" ||
+    employeeReport.status === "반려";
+  const statusTone =
+    employeeReport?.status === "승인 완료"
+      ? "green"
+      : employeeReport?.status === "반려"
+        ? "red"
+        : employeeReport?.status === "검토 대기"
+          ? "orange"
+          : "gray";
+  const saveDraft = () => {
+    if (!selectedPdf) {
+      window.alert("등록할 PDF 파일을 선택해 주세요.");
+      return;
+    }
+    if (
+      !selectedPdf.name.toLowerCase().endsWith(".pdf") ||
+      (selectedPdf.type && selectedPdf.type !== "application/pdf")
+    ) {
+      window.alert("PDF 파일만 등록할 수 있습니다.");
+      return;
+    }
+    if (selectedPdf.size > 20 * 1024 * 1024) {
+      window.alert("파일 크기는 20MB 이하여야 합니다.");
+      return;
+    }
+    const fileUrl = URL.createObjectURL(selectedPdf);
+    onSaveDraft({ file: selectedPdf.name, fileUrl, status: "작성 중" });
+    setSelectedPdf(null);
+    setShowUpload(false);
+  };
   return (
     <>
       <PageHeader title="건강검진 결과 및 이력" eyebrow="나의 건강">
-        <button className="secondary" onClick={() => openModal("reportUpload")}>
-          <Icon name="upload" /> 결과지 등록
+        <button
+          className="secondary"
+          onClick={() => {
+            setSelectedPdf(null);
+            setShowUpload(true);
+          }}
+          disabled={!canEdit}
+        >
+          <Icon name={employeeReport ? "file-pen-line" : "upload"} />{" "}
+          {employeeReport ? "결과지 변경" : "결과지 등록"}
         </button>
       </PageHeader>
+      {employeeReport && (
+        <div className="report-submission-panel">
+          <div className="report-submission-file">
+            <Icon name="file-pdf" size={25} />
+            <div>
+              <b>{employeeReport.file}</b>
+              <span>등록한 건강검진 결과지</span>
+            </div>
+            <Badge tone={statusTone}>
+              {employeeReport.status === "작성 중"
+                ? "제출 전"
+                : employeeReport.status}
+            </Badge>
+          </div>
+          {employeeReport.status === "작성 중" ||
+          employeeReport.status === "반려" ? (
+            <div className="report-submission-actions">
+              {employeeReport.status === "반려" &&
+                employeeReport.rejectReason && (
+                  <p className="report-reject-reason">
+                    반려 사유: {employeeReport.rejectReason}
+                  </p>
+                )}
+              <button
+                className="secondary"
+                onClick={() =>
+                  window.open(
+                    employeeReport.fileUrl,
+                    "_blank",
+                    "noopener,noreferrer",
+                  )
+                }
+              >
+                <Icon name="eye" /> 파일 확인
+              </button>
+              <button className="secondary" onClick={onDeleteDraft}>
+                <Icon name="trash" /> 파일 삭제
+              </button>
+              <button className="primary" onClick={onSubmitReport}>
+                <Icon name="send" /> 제출하기
+              </button>
+            </div>
+          ) : (
+            <div className="report-submission-actions">
+              <button
+                className="secondary"
+                onClick={() =>
+                  window.open(
+                    employeeReport.fileUrl,
+                    "_blank",
+                    "noopener,noreferrer",
+                  )
+                }
+              >
+                <Icon name="eye" /> 파일 확인
+              </button>
+              <span className="report-status-help">
+                {employeeReport.status === "승인 완료"
+                  ? "건강검진 결과지가 승인되었습니다."
+                  : "보건관리자가 결과지를 검토하고 있습니다."}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
       <div className="year-tabs">
         {["2025", "2024", "2023", "2022"].map((y) => (
           <button
@@ -2186,6 +2327,67 @@ function HealthHistory({ openModal }: { openModal: (type: string) => void }) {
           </div>
         </Section>
       </div>
+      {showUpload && (
+        <div
+          className="modal-backdrop"
+          role="presentation"
+          onClick={() => setShowUpload(false)}
+        >
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="검진 결과지 변경"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <ModalHead
+              title={
+                employeeReport ? "검진 결과지 변경" : "건강검진 결과지 등록"
+              }
+              close={() => setShowUpload(false)}
+            />
+            <p className="modal-desc">
+              PDF 파일을 선택한 뒤 확인을 누르면 임시 등록됩니다. 보건관리자에게
+              전달하려면 화면의 제출하기 버튼을 한 번 더 눌러 주세요.
+            </p>
+            <div className="upload-zone report-upload-zone">
+              <Icon name="file-pdf" size={32} />
+              <b>
+                {selectedPdf?.name ||
+                  employeeReport?.file ||
+                  "등록할 PDF 파일을 선택해 주세요."}
+              </b>
+              <span>PDF 파일 · 최대 20MB</span>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="application/pdf,.pdf"
+                hidden
+                onChange={(event) =>
+                  setSelectedPdf(event.target.files?.[0] || null)
+                }
+              />
+              <button
+                className="secondary"
+                onClick={() => fileInput.current?.click()}
+              >
+                파일 선택
+              </button>
+            </div>
+            <div className="modal-footer">
+              <button
+                className="secondary"
+                onClick={() => setShowUpload(false)}
+              >
+                취소
+              </button>
+              <button className="primary" onClick={saveDraft}>
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -2787,6 +2989,33 @@ export default function App() {
   const [page, setPage] = useState("dashboard");
   const company = useCompanyWorkspace();
   const [records, setRecords] = useState(seedCompanies);
+  const [submissions, setSubmissions] = useState<HealthSubmission[]>([
+    {
+      name: "박지훈",
+      department: "서비스기획팀",
+      file: "2025_검진결과.pdf",
+      date: "2025.05.21",
+      status: "검토 대기",
+    },
+    {
+      name: "정수빈",
+      department: "영업1팀",
+      file: "건강검진결과.pdf",
+      date: "2025.05.20",
+      status: "승인 완료",
+    },
+    {
+      name: "오지은",
+      department: "브랜드팀",
+      file: "검진결과지.pdf",
+      date: "2025.05.19",
+      status: "반려",
+      rejectReason: "결과지 전체 페이지가 포함된 PDF로 다시 제출해 주세요.",
+    },
+  ]);
+  const [employeeReport, setEmployeeReport] = useState<EmployeeReport | null>(
+    null,
+  );
   const [registrationReturn, setRegistrationReturn] = useState("dashboard");
   const [modal, setModal] = useState<{ type: string; data?: string[] }>({
     type: "",
@@ -2835,6 +3064,56 @@ export default function App() {
       "초대 상태를 발송 완료로 변경했습니다. 실제 메일은 발송되지 않았습니다.",
     );
   };
+  const submitEmployeeReport = () => {
+    if (!employeeReport) return;
+    const now = new Date();
+    const date = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, "0")}.${String(now.getDate()).padStart(2, "0")}`;
+    setSubmissions((current) => [
+      {
+        name: "김민준",
+        department: "플랫폼개발팀",
+        file: employeeReport.file,
+        fileUrl: employeeReport.fileUrl,
+        date,
+        status: "검토 대기",
+      },
+      ...current.filter((item) => item.name !== "김민준"),
+    ]);
+    setEmployeeReport({
+      ...employeeReport,
+      status: "검토 대기",
+      rejectReason: undefined,
+    });
+    showToast("결과지가 제출되었습니다. 보건관리자 검토를 기다려 주세요.");
+  };
+  const updateHealthSubmission = (
+    index: number,
+    status: string,
+    reason?: string,
+  ) => {
+    const target = submissions[index];
+    setSubmissions((current) =>
+      current.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, status, rejectReason: reason } : item,
+      ),
+    );
+    if (target?.name === "김민준") {
+      setEmployeeReport((current) =>
+        current
+          ? {
+              ...current,
+              status: status === "승인 완료" ? "승인 완료" : "반려",
+              rejectReason: reason,
+            }
+          : current,
+      );
+    }
+    showToast(
+      status === "승인 완료"
+        ? "검진 결과지가 승인되었습니다."
+        : "반려 사유와 재제출 요청이 전달되었습니다.",
+    );
+  };
   const renderContent = () => {
     if (
       role === "company" &&
@@ -2878,11 +3157,31 @@ export default function App() {
     if (page === "results") return <HealthResults openModal={openModal} />;
     if (page === "followup") return <FollowupPage openModal={openModal} />;
     if (page === "ai-review") return <AIReview toast={showToast} />;
-    if (page === "notices") return <NoticesPage />;
+    if (page === "notices")
+      return (
+        <NoticesPage
+          submissions={submissions}
+          onUpdateSubmission={updateHealthSubmission}
+        />
+      );
     if (page === "health-history")
-      return <HealthHistory openModal={openModal} />;
+      return (
+        <HealthHistory
+          employeeReport={employeeReport}
+          onSaveDraft={setEmployeeReport}
+          onSubmitReport={submitEmployeeReport}
+          onDeleteDraft={() => setEmployeeReport(null)}
+        />
+      );
     if (page === "ai-health") return <AIHealth />;
-    if (page === "my-notices") return <NoticesPage employee />;
+    if (page === "my-notices")
+      return (
+        <NoticesPage
+          employee
+          submissions={submissions}
+          onUpdateSubmission={updateHealthSubmission}
+        />
+      );
     return role === "operator" ? (
       <OperatorDashboard
         records={records}
