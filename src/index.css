@@ -2750,3 +2750,135 @@ main.expanded .company-page-links {
 .report-upload-zone button {
   margin-top: 8px;
 }
+
+/* 보건관리자 제출 결과지 확인 모달 */
+.submission-preview {
+  margin-top: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f9fafb;
+}
+.submission-preview-head {
+  min-height: 58px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.submission-preview-head > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.submission-preview-head b {
+  overflow-wrap: anywhere;
+  color: var(--navy);
+  font-size: 11px;
+}
+.submission-preview-head span,
+.submission-pdf-empty span {
+  color: #8a94a5;
+  font-size: 9px;
+}
+.submission-pdf-frame {
+  display: block;
+  width: 100%;
+  height: 340px;
+  border: 0;
+  background: #eef1f5;
+}
+.submission-pdf-empty {
+  min-height: 220px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: #8490a2;
+  text-align: center;
+}
+.submission-pdf-empty svg {
+  color: var(--brand);
+}
+.submission-pdf-empty b {
+  color: var(--navy);
+  font-size: 11px;
+}
+.reject-reason-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  margin-top: 16px;
+}
+.reject-reason-field label {
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+}
+.reject-reason-field p {
+  margin: 0;
+  color: #8a94a5;
+  font-size: 9px;
+}
+.reject-reason-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 92px;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+  color: var(--navy);
+  font: inherit;
+  font-size: 11px;
+  outline: none;
+}
+.reject-reason-field textarea:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px #4f2bd714;
+}
+@media (max-width: 640px) {
+  .submission-preview-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .submission-pdf-frame {
+    height: 280px;
+  }
+}
+.invite-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.invite-status-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+.invite-status-failed {
+  color: #fee2e2;
+  background: #dc2626;
+}
+.invite-status-unsent {
+  color: #e5e7eb;
+  background: #8892a5;
+}
+.invite-status-sent {
+  color: #dcfce7;
+  background: #16a34a;
+}

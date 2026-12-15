@@ -67,8 +67,8 @@ const menus: Record<
     { id: "dashboard", label: "보건관리 대시보드", icon: "home" },
     { id: "results", label: "건강검진 결과", icon: "clipboard" },
     { id: "followup", label: "사후관리 대상자", icon: "heart" },
-    { id: "ai-review", label: "AI 분석 및 검토", icon: "sparkles" },
     { id: "notices", label: "건강관리 안내", icon: "send" },
+    { id: "ai-review", label: "AI 분석 및 검토", icon: "sparkles" },
   ],
   employee: [
     { id: "dashboard", label: "나의 건강 홈", icon: "home" },
@@ -619,17 +619,26 @@ function InvitationList({
       >
         {records.map(({ row: [name, code], invite }) => {
           if (!invite) return null;
-          const { label, tone } = inviteStatuses[invite];
+          const { label } = inviteStatuses[invite];
           const action = invite === "failed" ? "다시 보내기" : "초대 보내기";
           return (
             <li
               key={code}
               className="invite-row min-h-12 items-center gap-2 py-0.5"
             >
+              <span
+                className={`invite-status-icon invite-status-${invite}`}
+                role="img"
+                aria-label={label}
+                title={label}
+              >
+                {invite === "failed" ? "×" : invite === "unsent" ? "…" : "✓"}
+              </span>
+
               <b className="min-w-0 truncate text-sm" title={name}>
                 {name}
               </b>
-              <Badge tone={tone}>{label}</Badge>
+
               <div className="text-right">
                 {invite !== "sent" && (
                   <ActionButton
@@ -2027,45 +2036,55 @@ function NoticesPage({
                 {selectedFile.status}
               </Badge>
             </div>
-            <div className="upload-zone" style={{ height: 220, marginTop: 18 }}>
-              <Icon name="clipboard" size={34} />
-              <b>{selectedFile.file}</b>
-              <span>
-                PDF 미리보기 영역 · 실제 파일 연동은 다음 단계에서 구현합니다.
-              </span>
-              <button
-                className="secondary"
-                onClick={() =>
-                  selectedFile.fileUrl
-                    ? window.open(
+            <section className="submission-preview">
+              <div className="submission-preview-head">
+                <div>
+                  <b>{selectedFile.file}</b>
+                  <span>제출된 PDF 결과지</span>
+                </div>
+                {selectedFile.fileUrl && (
+                  <button
+                    className="secondary"
+                    onClick={() =>
+                      window.open(
                         selectedFile.fileUrl,
                         "_blank",
                         "noopener,noreferrer",
                       )
-                    : window.alert(
-                        "이 예시 데이터에는 실제 PDF 파일이 연결되어 있지 않습니다.",
-                      )
-                }
-              >
-                파일 확인
-              </button>
-            </div>
+                    }
+                  >
+                    <Icon name="external-link" /> 새 창에서 보기
+                  </button>
+                )}
+              </div>
+              {selectedFile.fileUrl ? (
+                <iframe
+                  className="submission-pdf-frame"
+                  src={selectedFile.fileUrl}
+                  title={`${selectedFile.name} 제출 결과지 미리보기`}
+                />
+              ) : (
+                <div className="submission-pdf-empty">
+                  <Icon name="file-x" size={32} />
+                  <b>미리보기 파일이 연결되어 있지 않습니다.</b>
+                  <span>
+                    실제 PDF가 등록되면 이 영역에서 바로 확인할 수 있습니다.
+                  </span>
+                </div>
+              )}
+            </section>
             {selectedFile.status === "검토 대기" ? (
               <>
-                <label
-                  className="editor-label"
-                  style={{ display: "block", marginTop: 16 }}
-                >
-                  반려 사유{" "}
-                  <span>
-                    반려할 경우 임직원에게 전달할 내용을 입력해 주세요.
-                  </span>
+                <div className="reject-reason-field">
+                  <label htmlFor="submission-reject-reason">반려 사유</label>
+                  <p>반려할 경우 임직원에게 전달할 내용을 입력해 주세요.</p>
                   <textarea
+                    id="submission-reject-reason"
                     value={rejectReason}
                     onChange={(event) => setRejectReason(event.target.value)}
                     placeholder="예: 결과지 전체 페이지가 포함된 PDF로 다시 제출해 주세요."
                   />
-                </label>
+                </div>
                 <div className="modal-footer">
                   <button
                     className="secondary"
